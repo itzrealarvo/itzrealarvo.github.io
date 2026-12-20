@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Jarvis in your browser · Itzrealarvo</title>
+<meta name="description" content="A small demo of Jarvis that runs in your browser. Chat with it, give it commands and see the drop-down tab, with nothing to download.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%232a7bff'/%3E%3Ccircle cx='24' cy='22' r='7' fill='%23bfe9ff'/%3E%3C/svg%3E">
+<style>
+  :root{color-scheme:dark;--bg:#050505;--panel:#0c0f15;--panel2:#10141c;--line:#1b2233;--text:#eaf2ff;--muted:#8fa3c4;--accent:#2a7bff;--accent2:#9fe4ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent2)}
+  .wrap{width:min(920px,92vw);margin:0 auto}
+  header{position:sticky;top:0;z-index:10;background:rgba(5,5,5,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;gap:16px;padding:12px 0}
+  nav .brand{font-weight:800;letter-spacing:.08em;color:var(--text);text-decoration:none}
+  nav .links{display:flex;gap:16px;margin-left:auto;align-items:center;flex-wrap:wrap}
+  nav .links a{color:var(--muted);text-decoration:none;font-size:.95rem}
+  nav .links a:hover{color:var(--text)}
+  .btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:.55em 1em;border-radius:11px;text-decoration:none;font:inherit;font-weight:650;cursor:pointer}
+  .btn:hover,.btn:focus-visible{border-color:var(--accent);outline:none}
+  .btn.primary{background:linear-gradient(180deg,#3a86ff,#1f62d6);border-color:#4b92ff;color:#fff}
+  h1{font-size:clamp(1.8rem,5vw,2.6rem);margin:26px 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 18px}
+
+  .screen{position:relative;border-radius:18px;border:1px solid var(--line);overflow:hidden;background:linear-gradient(160deg,#10203f,#080e1f 60%,#0b1731)}
+  /* the black tab that hangs from the top, like in the real Jarvis */
+  .notch{position:absolute;left:50%;top:0;width:min(360px,80%);transform:translate(-50%,-115%);transition:transform .7s cubic-bezier(.34,1.7,.55,1);background:#000;border-radius:0 0 26px 26px;padding:16px 22px 16px;text-align:center;z-index:3;border:1px solid #1d2433;border-top:0}
+  .notch.show{transform:translate(-50%,0)}
+  .notch::before,.notch::after{content:"";position:absolute;top:-1px;width:26px;height:26px}
+  .notch::before{left:-26px;background:radial-gradient(circle at 0 100%,transparent 25.5px,#000 26px)}
+  .notch::after{right:-26px;background:radial-gradient(circle at 100% 100%,transparent 25.5px,#000 26px)}
+  .notch .you{color:#7f93b5;font-size:.82rem;min-height:1.1em}
+  .notch .him{color:var(--text);font-size:.95rem}
+  .stage{display:grid;place-items:center;padding:34px 0 8px}
+  #orb{display:block;width:min(300px,70vw);height:min(300px,70vw)}
+  .tip{text-align:center;color:var(--muted);font-size:.85rem;padding:0 12px 14px}
+
+  .chat{background:var(--panel);border-top:1px solid var(--line)}
+  #log{height:min(300px,42vh);overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:86%;padding:9px 13px;border-radius:14px;font-size:.96rem;white-space:pre-wrap;word-wrap:break-word}
+  .msg.you{align-self:flex-end;background:#12275a;border:1px solid #2a4a99}
+  .msg.him{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+  .msg.note{align-self:center;color:var(--muted);font-size:.85rem;background:none}
+  form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+  input[type=text]{flex:1;min-width:0;background:#0a0d13;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:.7em .9em;font:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+  .chip{background:#0f1a33;border:1px solid #1f3a73;color:var(--accent2);border-radius:999px;padding:.35em .8em;font:inherit;font-size:.88rem;cursor:pointer}
+  .chip:hover{border-color:var(--accent)}
+  .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:0 14px 12px;color:var(--muted);font-size:.9rem}
+  .bar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .small{color:var(--muted);font-size:.88rem;margin:16px 0}
+  .cta{text-align:center;margin:26px 0 50px}
+  footer{border-top:1px solid var(--line);padding:26px 0 44px;color:var(--muted);font-size:.88rem;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav aria-label="Main">
+  <a class="brand" href="index.html">Itzrealarvo</a>
+  <div class="links"><a href="index.html">Home</a><a href="jarvis.html">Jarvis</a><a class="btn primary" href="jarvis.html#download">Download</a></div>
+</nav></div></header>
+
+<main class="wrap">
+  <h1>Try Jarvis</h1>
+  <p class="sub">A small demo that runs right here in your browser. Nothing to download.</p>
+
+  <div class="screen">
+    <div class="notch" id="tab" aria-live="polite"><div class="you" id="tabYou"></div><div class="him" id="tabHim"></div></div>
+    <div class="stage"><canvas id="orb" width="480" height="480" role="img" aria-label="The Jarvis orb"></canvas></div>
+    <div class="tip">Double-tap <b>Ctrl</b> to talk to it, just like the real app.</div>
+    <div class="chat">
+      <div id="log" role="log"></div>
+      <div class="chips" id="chips"></div>
+      <form id="form" autocomplete="off">
+        <input type="text" id="input" placeholder="Type a command or ask something..." maxlength="300" aria-label="Message">
+        <button class="btn" type="button" id="mic" hidden>Talk</button>
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+      <div class="bar"><label><input type="checkbox" id="voice"> Speak the answers</label><span id="count"></span></div>
+    </div>
+  </div>
+
+  <p class="small"><b>This is only a demo.</b> It can’t open programs, see your screen or move your mouse. The real Jarvis does all of that on your PC. When live answers are switched on, your message goes to my server and then to Google’s AI, so please don’t type private information. Messages are not saved.</p>
+  <div class="cta"><a class="btn primary" href="jarvis.html#download">Download the real Jarvis</a></div>
+</main>
+<footer><div class="wrap">© 2026 Itzrealarvo. All rights reserved.<br>Jarvis is an independent hobby project and is not affiliated with Marvel, Disney, Google or any other company.</div></footer>
+
+<script>
+  // After you set up the server (SERVER-GUIDE.txt), put its demo address here. Example: "https://itzrealarvo-jarvis.you.workers.dev/demo"
+  const DEMO_URL = "";
+
+  const $ = (id) => document.getElementById(id);
+  const log = $("log"), input = $("input"), tab = $("tab");
+  let voiceOn = false, sentCount = 0, lastSend = 0, tabTimer = null, boostUntil = 0, audioCtx = null;
+  const MAX_MESSAGES = 25;
+
+  function add(who, text) {
+    const d = document.createElement("div");
+    d.className = "msg " + who; d.textContent = text;
+    log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  }
+  function showTab(you, him) {
+    $("tabYou").textContent = you ? "You: " + you.slice(0, 80) : "";
+    $("tabHim").textContent = him.slice(0, 150);
+    tab.classList.add("show"); boostUntil = performance.now() + 2800;
+    clearTimeout(tabTimer); tabTimer = setTimeout(() => tab.classList.remove("show"), 5200);
+  }
+  function speak(text) {
+    if (!voiceOn || !("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), vs = speechSynthesis.getVoices();
+    const v = vs.find((x) => /en-GB/i.test(x.lang) && /male|daniel|george|ryan|thomas/i.test(x.name)) || vs.find((x) => /en-GB/i.test(x.lang)) || vs.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v; u.rate = 0.95; speechSynthesis.speak(u);
+  }
+  function reply(text, you) { add("him", text); showTab(you || "", text); speak(text); }
+  function chime() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      [660, 880].forEach((f, i) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.18); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.18 + 0.3); o.start(audioCtx.currentTime + i * 0.18); o.stop(audioCtx.currentTime + i * 0.18 + 0.32); });
+    } catch (e) { /* no sound is fine */ }
+  }
+  const cap = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+
+  // Commands that work right here, with no AI at all
+  function local(raw) {
+    const t = raw.toLowerCase().replace(/[.!?]+$/, "").trim();
+    let m;
+    if (/^(hello|hi|hey|yo)( jarvis)?$/.test(t)) return "Hello! I’m the browser demo of Jarvis. Try: open Opera, what time is it, or set a timer for 10 seconds.";
+    if (t === "help" || t === "what can you do") return "Try these: open Opera, what time is it, what day is it, set a timer for 10 seconds, volume up, what’s on my calendar, look at my screen. Or just ask me something.";
+    if ((m = t.match(/^(?:open|launch|start) (.+)$/))) return `On it. Opening ${cap(m[1].replace(/\b(the|app|website|please)\b/g, "").trim() || "that")}. (In the real Jarvis this opens the app on your PC. A web page can’t open programs.)`;
+    if (/^what(?:'s| is) the time$|^what time is it$|^time$/.test(t)) return "It’s " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".";
+    if (/^what(?:'s| is) the date$|^what day is it$|^what(?:'s| is) today(?:'s date)?$/.test(t)) return "Today is " + new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) + ".";
+    if ((m = t.match(/^(?:set (?:a )?)?timer (?:for )?(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?)$/))) {
+      const n = parseInt(m[1], 10), mult = /^h/.test(m[2]) ? 3600 : /^m/.test(m[2]) ? 60 : 1;
+      if (n * mult > 3600 || n < 1) return "In this demo I can do timers from 1 second up to 1 hour.";
+      setTimeout(() => { chime(); reply("Your timer is up.", ""); }, n * mult * 1000);
+      return `Timer set for ${n} ${m[2]}.`;
+    }
+    if (/^(turn )?(the )?volume (up|down)( a lot)?$|^(mute|unmute) (the )?(volume|sound)$|^(pause|play|resume)( the)?( music| song| video)?$|^(next|skip)( song| track)?$|^lock (the |my )?(computer|pc|screen|laptop)$/.test(t))
+      return "Done. (The real Jarvis does this on your PC. A web page can’t change your volume or lock your computer.)";
+    if (/screen/.test(t) && /(look|see|read|what)/.test(t)) return "In the real Jarvis I take a screenshot and read it for you, and I can click and type too. This demo can’t see your screen.";
+    if (/calendar|agenda|schedule/.test(t)) return "The real Jarvis reads your Google or Apple calendar. For example: Today 18:00, football practice. Tomorrow, all day, Minecraft event.";
+    return null;
+  }
+
+  async function live(text) {
+    if (!DEMO_URL) return "Live AI answers are switched off in this demo. The download can chat about anything. For now, try the commands: open Opera, set a timer for 10 seconds, what time is it.";
+    try {
+      const r = await fetch(DEMO_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return (j.error && j.error.message) || "The demo AI isn’t available right now.";
+      return j.reply || "Hmm, I didn’t catch that.";
+    } catch (e) { return "I can’t reach my demo server right now. Try again later."; }
+  }
+
+  async function submit(text) {
+    text = String(text || "").trim();
+    if (!text) return;
+    const now = Date.now();
+    if (now - lastSend < 800) return;
+    lastSend = now;
+    if (sentCount >= MAX_MESSAGES) { add("note", "That’s plenty for a demo. Download Jarvis to keep going!"); return; }
+    sentCount++; $("count").textContent = `${sentCount}/${MAX_MESSAGES} messages`;
+    add("you", text); input.value = "";
+    const quick = local(text);
+    if (quick !== null) { reply(quick, text); return; }
+    const wait = add("note", "Jarvis is thinking...");
+    const answer = await live(text);
+    wait.remove(); reply(answer, text);
+  }
+
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); submit(input.value); });
+  $("voice").addEventListener("change", (e) => { voiceOn = e.target.checked; if (voiceOn && "speechSynthesis" in window) speechSynthesis.getVoices(); });
+  ["open Opera", "what time is it", "set a timer for 10 seconds", "volume up", "what’s on my calendar", "look at my screen", "tell me a joke"].forEach((c) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.addEventListener("click", () => submit(c.replace("’", "'"))); $("chips").appendChild(b);
+  });
+
+  // Talking: the browser's own speech recognition, where it exists (Chrome and Edge)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function talk() {
+    if (!SR) { input.focus(); return; }
+    const rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
+    showTab("", "Listening..."); rec.onresult = (e) => submit(e.results[0][0].transcript);
+    rec.onerror = () => showTab("", "I couldn’t hear you. Check the microphone permission."); try { rec.start(); } catch (e) { /* already listening */ }
+  }
+  if (SR) { $("mic").hidden = false; $("mic").addEventListener("click", talk); }
+  let lastCtrl = 0, dirty = false;
+  addEventListener("keydown", (e) => {
+    if (e.key === "Control") { if (!e.repeat) { const n = performance.now(); if (n - lastCtrl < 450 && !dirty) { lastCtrl = 0; talk(); } else lastCtrl = n; dirty = false; } }
+    else dirty = true;
+  });
+
+  add("note", "Hi! Pick a suggestion below, or type your own command.");
+  showTab("", "Hello! Try a command below.");
+
+  // The orb: the same glow, rings, spinning arcs and sphere as the app
+  (function () {
+    const canvas = $("orb"), ctx = canvas.getContext("2d");
+    const DEEP = "#0b3fb0", BRIGHT = "#9fe4ff", GLOW = "#2a7bff", BG = "#0a1226";
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, f) => { const A = hex(a), B = hex(b); return "rgb(" + A.map((x, i) => Math.round(x + (B[i] - x) * f)).join(",") + ")"; };
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let phase = 0, rot = 0, amp = 0.09, last = performance.now(), W = 0, running = false;
+    function fit() { const dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(200, Math.round(canvas.getBoundingClientRect().width * dpr)); canvas.width = W; canvas.height = W; }
+    const disc = (x, y, r, fill) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+    const ring = (cx, cy, r, c, w) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); };
+    function arc(cx, cy, r, sd, ed, c, w) { const s = -sd * Math.PI / 180; ctx.beginPath(); ctx.arc(cx, cy, r, s - ed * Math.PI / 180, s); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+    function draw(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const talking = now < boostUntil;
+      amp += ((talking ? 0.24 : 0.09) - amp) * Math.min(1, dt * 6);
+      if (!reduce) { phase += dt * (talking ? 8 : 1.6); rot += dt * 40; }
+      const pulse = 0.5 + 0.5 * Math.sin(phase), cx = W / 2, cy = W / 2, base = W * 0.115, r = base * (1 + amp * pulse), px = W / 480;
+      ctx.clearRect(0, 0, W, W);
+      const n = 12, step = base * 0.085;
+      for (let i = 0; i < n; i++) disc(cx, cy, r + (n - i) * step, mix(BG, GLOW, 0.05 + 0.5 * Math.pow(i / (n - 1), 2)));
+      [1.7, 2.15, 2.6].forEach((k) => ring(cx, cy, base * k, mix(BG, GLOW, 0.45), 1.5 * px));
+      [[1.55, 70, 0.85, 1], [1.95, 45, 0.6, -1.6], [2.35, 110, 0.6, 0.6]].forEach(([k, ext, f, sp]) => arc(cx, cy, base * k, rot * sp, ext, mix(BG, GLOW, f), 3 * px));
+      for (let j = 0; j < 18; j++) { const f = j / 17; disc(cx - r * 0.22 * f, cy - r * 0.22 * f, r * (1 - 0.8 * f), mix(DEEP, BRIGHT, Math.pow(f, 1.3))); }
+      disc(cx - r * 0.35, cy - r * 0.4, r * 0.12, mix(BRIGHT, "#ffffff", 0.6));
+    }
+    function loop(now) { if (!running) return; draw(now); requestAnimationFrame(loop); }
+    function start() { if (reduce || running) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
+    fit(); draw(performance.now());
+    addEventListener("resize", () => { fit(); draw(performance.now()); });
+    if ("IntersectionObserver" in window) new IntersectionObserver((e) => { if (e[0].isIntersecting) start(); else running = false; }).observe(canvas); else start();
+  })();
+</script>
+</body>
+</html>
